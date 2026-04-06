@@ -1,0 +1,131 @@
+
+---
+title: "IPL Data analysis"
+author: "Preksha"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+<style>
+red { color: red }
+yellow { color: yellow }
+blue { color:blue}
+green {color:green}
+</style>
+
+<blue> Loading the Libraries</blue>
+<!--#<yellow> red color markdown text</yellow>-->
+
+
+
+```{r warning=FALSE, echo=TRUE}
+library("readxl")
+library(matrixStats)
+library(cluster)
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+<!-- COMMENT -->
+<blue># Importing Dataset into R </blue>
+<red> Using readxl function </red>
+
+```{r warning=FALSE, echo=FALSE}
+
+Data <- read_excel("E:/self/Capstone projects/Project 1/IPL Project/IPLG.xlsx",2)
+Mydata <- Data
+library(factoextra)
+Data <- Data[5:10]
+
+```
+# Normalizing the data by Scale function
+
+```{r}
+Data_Scale <- scale(Data)
+Data_Scale
+
+```
+
+```{r }
+# Assigning the weighted average vector
+
+Wt <- data.frame(Avg = 40, SR = 20, Hundreds = 10
+                     ,Fifties = 10, Fours = 10, Sixes = 10)
+
+  
+```
+
+```{r echo=TRUE}
+
+## defining a function for Weighted Mean Average
+
+wmn=function(x,wt){
+  tmp = NULL
+  for(i in 1:nrow(x)){
+    tmp1 = weighted.mean(x[i,],wt)
+    tmp = c(tmp,tmp1)
+  }
+  return(tmp)
+}
+
+```
+
+<yellow> Calculating Weighted Mean Average using WMN function</yellow>
+
+```{r}
+WMAValues <- as.vector(wmn(Data_Scale,Wt))
+WMAValues <- as.factor(WMAValues)
+WMAValues
+Mydata$WeightedAvg <- WMAValues
+Mydata$WeightedAvg <- as.numeric(Mydata$WeightedAvg)
+Mydata2 <- Mydata[,c("Salary","WeightedAvg")]
+Mydata2 <- scale(Mydata2)
+
+
+```
+
+<red>  Calculating optimal number of Cluster </red>
+
+```{r}
+fviz_nbclust(Mydata2, kmeans, method = "wss")+
+  labs(subtitle="Elbow Method")
+
+fviz_nbclust (Mydata2, kmeans, method = "silhouette")
+
+gap_stat <- clusGap(Mydata2, FUN = kmeans, nstart = 25, K.max = 10, B = 50)
+
+fviz_gap_stat(gap_stat)
+```
+
+# All the above method shows number of optimal cluster as 3
+## However keeping in mind the Boston matrix for performance evaluation
+## we have taken number of cluster as 4
+
+
+<blue>#making this example reproducible</blue>
+```{r echo=TRUE}
+set.seed(1)
+mycluster <- kmeans(Mydata2,4)
+fviz_cluster(mycluster, data = Mydata2)
+mycluster
+```
+
+<cyan>Finding Absolute Mean</cyan>
+
+``` {r}
+finaldata <- cbind(Mydata, cluster = mycluster$cluster)
+temp <- finaldata[,11:12]
+aggregate(temp, by = list(cluster=mycluster$cluster),FUN = "mean", drop = TRUE)
+
+```
+
+# we interpret this output as follows.
+
+<yellow> * The players in Cluster 1 is low performer with low salary</yellow>
+
+<green> * The players in Cluster 2 is high performance with Low Salary </green>
+
+<blue> * The Players in Cluster 3 is High Performance and high Salary</blue>
+
+<red> * The Players in Cluster 4 is High Salary and Low performance </red>
+
